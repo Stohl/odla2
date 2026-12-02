@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { Button, Field, NumberInput, PlantIcon, inputClass } from '../components/ui'
-import { usePlanPlants, usePlantMap } from '../lib/catalog'
+import { useGardenPlants, usePlantMap } from '../lib/catalog'
 import { MIN_BED_CM, SNAP_CM, clamp, estimateCount, fitInGarden, formatMeters, snap } from '../lib/garden'
 import { plantEmoji, plantTitle } from '../lib/plants'
 import { useActivePlan, useStore } from '../lib/store'
@@ -37,7 +37,7 @@ export function GardenView() {
 
         <aside className="rounded-3xl bg-surface p-5 ring-1 ring-line">
           {selected ? (
-            <BedEditor key={selected.id} bed={selected} plan={plan} onDone={() => setSelectedId(null)} />
+            <BedEditor key={selected.id} bed={selected} onDone={() => setSelectedId(null)} />
           ) : (
             <GardenSettings plan={plan} onSelect={setSelectedId} />
           )}
@@ -199,11 +199,11 @@ function GardenMap({
 
 /* -------------------------------- Sidopanelen ------------------------------- */
 
-function BedEditor({ bed, plan, onDone }: { bed: Bed; plan: Plan; onDone: () => void }) {
+function BedEditor({ bed, onDone }: { bed: Bed; onDone: () => void }) {
   const updateBed = useStore((s) => s.updateBed)
   const deleteBed = useStore((s) => s.deleteBed)
   const toggleBedPlant = useStore((s) => s.toggleBedPlant)
-  const planPlants = usePlanPlants(plan)
+  const planPlants = useGardenPlants()
   const [name, setName] = useState(bed.name)
 
   return (
@@ -242,7 +242,7 @@ function BedEditor({ bed, plan, onDone }: { bed: Bed; plan: Plan; onDone: () => 
         <p className="font-bold">Växer här</p>
         {planPlants.length === 0 ? (
           <div className="mt-2 text-muted">
-            <p>Välj först vilka växter ni ska odla {plan.year}.</p>
+            <p>Lägg först till det ni har hemma i förrådet.</p>
             <Button className="mt-3" onClick={() => goToTab('vaxter')}>
               Välj växter
             </Button>

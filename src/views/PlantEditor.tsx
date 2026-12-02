@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { Button, Field, inputClass } from '../components/ui'
 import { ACTIVITIES, MONTH_INITIALS, monthName } from '../lib/calendar'
-import { useStore, useActivePlan } from '../lib/store'
+import { useStore } from '../lib/store'
 import { CATEGORIES, normalizePlant, slugify } from '../lib/plants'
 import { useUi } from '../lib/ui'
 import { makeId } from '../lib/userData'
@@ -25,8 +25,8 @@ export function PlantEditor() {
 function Form({ existing, initialName, onDone }: { existing?: Plant; initialName?: string; onDone: () => void }) {
   const save = useStore((s) => s.saveCustomPlant)
   const remove = useStore((s) => s.deleteCustomPlant)
-  const togglePlant = useStore((s) => s.togglePlant)
-  const plan = useActivePlan()
+  const togglePantry = useStore((s) => s.togglePantry)
+  const pantry = useStore((s) => s.pantry)
   const openPlant = useUi((s) => s.openPlant)
 
   const [name, setName] = useState(existing?.name ?? initialName ?? '')
@@ -60,7 +60,7 @@ function Form({ existing, initialName, onDone }: { existing?: Plant; initialName
     })
     if (!plant) return
     save(plant)
-    if (!existing && !plan.plantIds.includes(plant.id)) togglePlant(plant.id)
+    if (!existing && !pantry.includes(plant.id)) togglePantry(plant.id)
     openPlant(plant.id)
   }
 
@@ -144,7 +144,7 @@ function Form({ existing, initialName, onDone }: { existing?: Plant; initialName
 
       <div className="flex flex-wrap gap-2 pt-2">
         <Button type="submit" variant="primary" className="flex-1">
-          {existing ? 'Spara ändringar' : `Spara och lägg till i ${plan.year}`}
+          {existing ? 'Spara ändringar' : 'Spara och lägg i förrådet'}
         </Button>
         {existing ? (
           <Button

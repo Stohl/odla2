@@ -2,11 +2,10 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { Bed, Plan, Plant, UserData } from '../types'
 import { DEFAULT_BED, findFreeSpot, fitInGarden } from './garden'
-import { initialUserData, makeId, newPlan, nextPlanName, sanitizeUserData } from './userData'
+import { initialUserData, makeId, newPlan, nextPlanName, sanitizeUserData, todayIso } from './userData'
 
 interface Actions {
   setActivePlan: (id: string) => void
-  /** Skapar en ny plan och gör den aktiv. Returnerar id:t. */
   /**
    * Skapar en ny plan och gör den aktiv. `copy` styr vad som följer med från
    * planen `copyFromId`: allt, bara bäddarna (för ett nytt år) eller inget.
@@ -15,7 +14,11 @@ interface Actions {
   updatePlan: (id: string, patch: { name?: string; year?: number }) => void
   deletePlan: (id: string) => void
 
-  togglePlant: (plantId: string) => void
+  /** Lägg i eller ta ur förrådet. */
+  togglePantry: (plantId: string) => void
+  /** Vi har sått eller planterat något. Räknas till den aktiva planens år. */
+  logSowing: (plantId: string, date?: string) => void
+  removeSowing: (id: string) => void
 
   addBed: () => string
   updateBed: (id: string, patch: Partial<Omit<Bed, 'id'>>) => void
@@ -49,7 +52,6 @@ export const useStore = create<Store>()(
         const from = s.plans.find((p) => p.id === copyFromId)
         const plan = newPlan(year, name?.trim() || nextPlanName(s.plans, year), from)
         if (from && copy === 'beds') {
-          plan.plantIds = []
           plan.beds = plan.beds.map((b) => ({ ...b, plantIds: [] }))
         }
         set({ plans: [...s.plans, plan], activePlanId: plan.id })
@@ -75,19 +77,18 @@ export const useStore = create<Store>()(
           return { plans, activePlanId }
         }),
 
-      togglePlant: (plantId) =>
-        set((s) =>
-          onActive(s, (p) =>
-            p.plantIds.includes(plantId)
-              ? {
-                  ...p,
-                  plantIds: p.plantIds.filter((id) => id !== plantId),
-                  // Tar man bort en växt från året försvinner den också ur bäddarna.
-                  beds: p.beds.map((b) => ({ ...b, plantIds: b.plantIds.filter((id) => id !== plantId) })),
-                }
-              : { ...p, plantIds: [...p.plantIds, plantId] },
-          ),
-        ),
+      togglePantry: (plantId) =>
+        set((s) => ({
+          pantry: s.pantry.includes(plantId) ? s.pantry.filter((id) => id !== plantId) : [...s.pantry, plantId],
+        })),
+
+      logSowing: (plantId, date = todayIso()) =>
+        set((s) => {
+          const season = (s.plans.find((p) => p.id === s.activePlanId) ?? s.plans[0]).year
+          return { sowings: [...s.sowings, { id: makeId(), plantId, date, season }] }
+        }),
+
+      removeSowing: (id) => set((s) => ({ sowings: s.sowings.filter((x) => x.id !== id) })),
 
       addBed: () => {
         const id = makeId()
@@ -123,7 +124,6 @@ export const useStore = create<Store>()(
         set((s) =>
           onActive(s, (p) => ({
             ...p,
-            plantIds: p.plantIds.includes(plantId) ? p.plantIds : [...p.plantIds, plantId],
             beds: p.beds.map((b) =>
               b.id !== bedId
                 ? b
@@ -153,9 +153,10 @@ export const useStore = create<Store>()(
       deleteCustomPlant: (id) =>
         set((s) => ({
           customPlants: s.customPlants.filter((c) => c.id !== id),
+          pantry: s.pantry.filter((x) => x !== id),
+          sowings: s.sowings.filter((x) => x.plantId !== id),
           plans: s.plans.map((p) => ({
             ...p,
-            plantIds: p.plantIds.filter((x) => x !== id),
             beds: p.beds.map((b) => ({ ...b, plantIds: b.plantIds.filter((x) => x !== id) })),
           })),
         })),
@@ -165,9 +166,17 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'knopp',
-      version: 1,
+      // Version 2: förråd och sålogg i stället för "årets växter" per plan.
+      version: 2,
+      migrate: (persisted) => sanitizeUserData(persisted) as Store,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s): UserData => ({ plans: s.plans, activePlanId: s.activePlanId, customPlants: s.customPlants }),
+      partialize: (s): UserData => ({
+        plans: s.plans,
+        activePlanId: s.activePlanId,
+        customPlants: s.customPlants,
+        pantry: s.pantry,
+        sowings: s.sowings,
+      }),
       // Om sparad data är trasig: behåll det som går att rädda, annars börja om.
       merge: (persisted, current) => {
         try {
@@ -184,6 +193,6 @@ export const useStore = create<Store>()(
 export const useActivePlan = () => useStore((s) => s.plans.find((p) => p.id === s.activePlanId) ?? s.plans[0])
 
 export const getUserData = (): UserData => {
-  const { plans, activePlanId, customPlants } = useStore.getState()
-  return { plans, activePlanId, customPlants }
+  const { plans, activePlanId, customPlants, pantry, sowings } = useStore.getState()
+  return { plans, activePlanId, customPlants, pantry, sowings }
 }

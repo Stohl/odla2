@@ -33,17 +33,41 @@ describe('kalender', () => {
     expect(isLastChance([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 12)).toBe(false)
   })
 
+  const TOMAT = 'exempelbutiken-tomat-gardeners-delight'
+  const all = new Set(catalog.plants.map((p) => p.id))
+
   it('hittar månadens uppgifter', () => {
-    const tasks = tasksForMonth(catalog.plants, 6)
+    const tasks = tasksForMonth(catalog.plants, 6, all)
     const morot = tasks.find((t) => t.plant.id === 'testfroer-morot-nantes-2-krav' && t.activity === 'sowOutdoors')
     expect(morot?.lastChance).toBe(true)
     expect(tasks.some((t) => t.plant.id === 'exempelbutiken-tomat-gardeners-delight' && t.activity === 'plantOut')).toBe(true)
   })
 
+  it('visar bara skörd för det vi har sått', () => {
+    expect(tasksForMonth([byId(TOMAT)], 7, new Set())).toEqual([])
+    const sown = tasksForMonth([byId(TOMAT)], 7, new Set([TOMAT]))
+    expect(sown.map((t) => t.activity)).toEqual(['harvest'])
+  })
+
+  it('bockar av sådden men visar den fortfarande', () => {
+    const [t] = tasksForMonth([byId(TOMAT)], 3, new Set([TOMAT]))
+    expect(t).toMatchObject({ activity: 'sowIndoors', isStart: true, done: true })
+  })
+
+  it('räknar plantering som start för lök och knölar', () => {
+    const [t] = tasksForMonth([byId('exempelbutiken-sattlok-sturon')], 4, new Set())
+    expect(t).toMatchObject({ activity: 'plantOut', isStart: true, done: false })
+  })
+
   it('hoppar till nästa månad där något nytt händer', () => {
-    const next = nextNewTasks([byId('exempelbutiken-tomat-gardeners-delight'), byId('testfroer-krasse')], 12)
+    const plants = [byId(TOMAT), byId('testfroer-krasse')]
+    const next = nextNewTasks(plants, 12, new Set(['testfroer-krasse']))
     expect(next?.month).toBe(3)
-    expect(next?.tasks.map((t) => t.plant.id)).toEqual(['exempelbutiken-tomat-gardeners-delight'])
+    expect(next?.tasks.map((t) => t.plant.id)).toEqual([TOMAT])
+    // När tomaten är sådd är nästa sak att plantera ut den.
+    const after = nextNewTasks([byId(TOMAT)], 4, new Set([TOMAT]))
+    expect(after?.month).toBe(5)
+    expect(after?.tasks.map((t) => t.activity)).toEqual(['plantOut'])
   })
 
   it('beskriver månader i klartext', () => {
@@ -129,8 +153,13 @@ describe('planer och säkerhetskopior', () => {
 
   it('läser tillbaka en exporterad säkerhetskopia', () => {
     const plan = newPlan(2027, 'Plan A')
-    plan.plantIds = ['krasse']
-    const data = { plans: [plan], activePlanId: plan.id, customPlants: [] as Plant[] }
+    const data = {
+      plans: [plan],
+      activePlanId: plan.id,
+      customPlants: [] as Plant[],
+      pantry: ['krasse'],
+      sowings: [{ id: 's1', plantId: 'krasse', date: '2026-12-02', season: 2027 }],
+    }
     expect(parseBackup(JSON.stringify(makeBackup(data)))).toEqual(data)
   })
 
@@ -140,11 +169,25 @@ describe('planer och säkerhetskopior', () => {
     expect(() => sanitizeUserData({ plans: [] })).toThrow(/inga planer/)
   })
 
-  it('lägger till växter från bäddar bland årets växter', () => {
+  it('flyttar gamla "årets växter" till förrådet', () => {
     const data = sanitizeUserData({
-      plans: [{ id: 'p', year: 2027, beds: [{ x: 0, y: 0, w: 100, h: 100, plantIds: ['krasse'] }] }],
+      plans: [{ id: 'p', year: 2027, plantIds: ['tomat'], beds: [{ x: 0, y: 0, w: 100, h: 100, plantIds: ['krasse'] }] }],
     })
-    expect(data.plans[0].plantIds).toEqual(['krasse'])
+    expect(data.pantry).toEqual(['tomat', 'krasse'])
+    expect(data.sowings).toEqual([])
     expect(data.activePlanId).toBe('p')
+  })
+
+  it('slänger sådder med trasigt datum', () => {
+    const data = sanitizeUserData({
+      plans: [{ id: 'p', year: 2027 }],
+      pantry: [],
+      sowings: [
+        { plantId: 'a', date: '2027-03-12' },
+        { plantId: 'b', date: 'igår' },
+        { plantId: 'c', date: '2027-13-01' },
+      ],
+    })
+    expect(data.sowings.map((s) => [s.plantId, s.season])).toEqual([['a', 2027]])
   })
 })

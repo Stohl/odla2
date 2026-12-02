@@ -7,11 +7,7 @@ import { useUi } from '../lib/ui'
 import { nextPlanName, planLabel, sortPlans } from '../lib/userData'
 import type { Plan } from '../types'
 
-const countText = (p: Plan) => {
-  const plants = p.plantIds.length === 1 ? '1 växt' : `${p.plantIds.length} växter`
-  const beds = p.beds.length === 1 ? '1 bädd' : `${p.beds.length} bäddar`
-  return `${plants}, ${beds}`
-}
+const countText = (p: Plan) => (p.beds.length === 1 ? '1 bädd' : `${p.beds.length} bäddar`)
 
 /** Byt mellan år och varianter, eller skapa en ny plan. */
 export function PlansSheet() {
@@ -56,12 +52,12 @@ export function PlansSheet() {
         <h3 className="font-display text-lg font-semibold">Ny plan</h3>
         <NewPlanButton
           title={`Testa en variant av ${planLabel(active, plans)}`}
-          text={`Kopierar växter och bäddar till ${nextPlanName(plans, active.year)}, så kan ni jämföra.`}
+          text={`Kopierar bäddarna till ${nextPlanName(plans, active.year)}, så kan ni jämföra olika upplägg.`}
           onClick={() => (createPlan({ year: active.year, copyFromId: active.id }), closeAll())}
         />
         <NewPlanButton
           title={`Planera ${nextYear}`}
-          text="Samma bäddar som nu, men inga växter valda än."
+          text="Samma bäddar som nu, men tomma. Förrådet följer med."
           onClick={() => (createPlan({ year: nextYear, name: 'Plan A', copyFromId: active.id, copy: 'beds' }), closeAll())}
         />
       </section>

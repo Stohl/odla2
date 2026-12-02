@@ -65,21 +65,45 @@ export function isLastChance(months: Month[] = [], m: Month): boolean {
   return set.has(m) && !set.has(nextMonth(m)) && set.size < 12
 }
 
+const SOW_KEYS: ActivityKey[] = ['sowIndoors', 'sowOutdoors', 'sow']
+
+/**
+ * Momenten som startar odlingen: sådd, eller plantering för lök, knölar och
+ * plantor som inte sås. Tom lista om växten saknar båda (t.ex. en perenn som redan står i jorden).
+ */
+export function startKeys(plant: Plant): ActivityKey[] {
+  const sow = SOW_KEYS.filter((k) => plant.calendar[k]?.length)
+  if (sow.length) return sow
+  return plant.calendar.plantOut?.length ? ['plantOut'] : []
+}
+
 export interface Task {
   activity: ActivityKey
   plant: Plant
   lastChance: boolean
+  /** Sådd eller plantering som startar odlingen. Kan bockas av. */
+  isStart: boolean
+  /** Startmomentet är redan gjort i år. */
+  done: boolean
 }
 
-/** Alla moment som passar en viss månad, i ACTIVITIES-ordning. */
-export function tasksForMonth(plants: Plant[], m: Month): Task[] {
+/**
+ * Allt som passar en viss månad, i ACTIVITIES-ordning.
+ * `started` är växterna vi har sått eller planterat i år: bara de får
+ * uppgifter som plantera ut, skörda och blomma, så att det aldrig står
+ * "skörda" om något vi inte har sått.
+ */
+export function tasksForMonth(plants: Plant[], m: Month, started: Set<string>): Task[] {
   const tasks: Task[] = []
   for (const a of ACTIVITIES) {
     for (const plant of plants) {
       const months = plant.calendar[a.key]
-      if (months?.includes(m)) {
-        tasks.push({ activity: a.key, plant, lastChance: isLastChance(months, m) })
-      }
+      if (!months?.includes(m)) continue
+      const starts = startKeys(plant)
+      const isStart = starts.includes(a.key)
+      const begun = started.has(plant.id) || starts.length === 0
+      if (!isStart && !begun) continue
+      tasks.push({ activity: a.key, plant, lastChance: isLastChance(months, m), isStart, done: isStart && started.has(plant.id) })
     }
   }
   return tasks
@@ -96,12 +120,12 @@ export function groupTasks(tasks: Task[]) {
  * Nästa månad efter `from` där något händer, men bara sådant som inte
  * redan pågår i `from` (annars blir "härnäst" en upprepning av "nu").
  */
-export function nextNewTasks(plants: Plant[], from: Month): { month: Month; tasks: Task[] } | null {
-  const current = new Set(tasksForMonth(plants, from).map((t) => `${t.activity}:${t.plant.id}`))
+export function nextNewTasks(plants: Plant[], from: Month, started: Set<string>): { month: Month; tasks: Task[] } | null {
+  const current = new Set(tasksForMonth(plants, from, started).map((t) => `${t.activity}:${t.plant.id}`))
   let m = from
   for (let i = 0; i < 11; i++) {
     m = nextMonth(m)
-    const fresh = tasksForMonth(plants, m).filter((t) => !current.has(`${t.activity}:${t.plant.id}`))
+    const fresh = tasksForMonth(plants, m, started).filter((t) => !t.done && !current.has(`${t.activity}:${t.plant.id}`))
     if (fresh.length > 0) return { month: m, tasks: fresh }
   }
   return null

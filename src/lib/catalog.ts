@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import type { Catalog, Plan, Plant } from '../types'
+import type { Catalog, Plant, Sowing } from '../types'
 import { parseCatalog, sortPlants } from './plants'
-import { useStore } from './store'
+import { useActivePlan, useStore } from './store'
 
 interface CatalogState {
   status: 'loading' | 'ready' | 'error'
@@ -41,8 +41,27 @@ export function usePlantMap(): Map<string, Plant> {
   return useMemo(() => new Map(all.map((p) => [p.id, p])), [all])
 }
 
-/** Växterna i en plan. Id:n som inte längre finns i katalogen hoppas över. */
-export function usePlanPlants(plan: Plan): Plant[] {
+/** Odlingsårets sådder per växt, äldst först. Året är den valda planens år. */
+export function useSeasonSowings(): Map<string, Sowing[]> {
+  const sowings = useStore((s) => s.sowings)
+  const season = useActivePlan().year
+  return useMemo(() => {
+    const map = new Map<string, Sowing[]>()
+    for (const s of [...sowings].sort((a, b) => a.date.localeCompare(b.date))) {
+      if (s.season !== season) continue
+      map.set(s.plantId, [...(map.get(s.plantId) ?? []), s])
+    }
+    return map
+  }, [sowings, season])
+}
+
+/** Det vi har att jobba med i år: förrådet plus allt vi har sått i år, även om påsen är slut. */
+export function useGardenPlants(): Plant[] {
   const map = usePlantMap()
-  return useMemo(() => sortPlants(plan.plantIds.map((id) => map.get(id)).filter((p): p is Plant => !!p)), [plan.plantIds, map])
+  const pantry = useStore((s) => s.pantry)
+  const sown = useSeasonSowings()
+  return useMemo(() => {
+    const ids = new Set([...pantry, ...sown.keys()])
+    return sortPlants([...ids].map((id) => map.get(id)).filter((p): p is Plant => !!p))
+  }, [map, pantry, sown])
 }

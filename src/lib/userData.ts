@@ -1,4 +1,4 @@
-import type { Bed, Plan, Plant, UserData } from '../types'
+import type { Bed, Plan, Plant, Sowing, UserData } from '../types'
 import { DEFAULT_GARDEN, fitInGarden } from './garden'
 import { normalizePlant } from './plants'
 
@@ -6,6 +6,23 @@ export const makeId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID().slice(0, 8)
     : Math.random().toString(36).slice(2, 10)
+
+/** Dagens datum som "2027-03-12", i lokal tid. */
+export function todayIso(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** "12 mars", eller "12 mars 2026" om året inte är `season`. */
+export function formatDate(iso: string, season?: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  return date.toLocaleDateString('sv-SE', {
+    day: 'numeric',
+    month: 'long',
+    ...(season && y !== season ? { year: 'numeric' } : {}),
+  })
+}
 
 /** Från oktober planerar man oftast nästa säsong. */
 export const defaultYear = (now = new Date()) => (now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear())
@@ -25,7 +42,6 @@ export function newPlan(year: number, name: string, copyFrom?: Plan): Plan {
     id: makeId(),
     year,
     name,
-    plantIds: copyFrom ? [...copyFrom.plantIds] : [],
     beds: copyFrom ? copyFrom.beds.map((b) => ({ ...b, id: makeId(), plantIds: [...b.plantIds] })) : [],
     garden: copyFrom ? { ...copyFrom.garden } : { ...DEFAULT_GARDEN },
     createdAt: new Date().toISOString(),
@@ -34,7 +50,7 @@ export function newPlan(year: number, name: string, copyFrom?: Plan): Plan {
 
 export function initialUserData(now = new Date()): UserData {
   const plan = newPlan(defaultYear(now), 'Plan A')
-  return { plans: [plan], activePlanId: plan.id, customPlants: [] }
+  return { plans: [plan], activePlanId: plan.id, customPlants: [], pantry: [], sowings: [] }
 }
 
 /** "2027" om det bara finns en plan det året, annars "2027, Plan B". */
@@ -71,17 +87,28 @@ function sanitizePlan(raw: unknown): Plan | null {
   const g = isObj(raw.garden) ? raw.garden : {}
   const garden = { w: Math.max(100, num(g.w, DEFAULT_GARDEN.w)), h: Math.max(100, num(g.h, DEFAULT_GARDEN.h)) }
   const beds = Array.isArray(raw.beds) ? raw.beds.map((b, i) => sanitizeBed(b, garden, i)).filter((b): b is Bed => !!b) : []
-  const plantIds = strList(raw.plantIds)
-  // Växter i bäddar ska alltid finnas med bland årets växter.
-  for (const b of beds) for (const id of b.plantIds) if (!plantIds.includes(id)) plantIds.push(id)
   return {
     id: raw.id,
     year,
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Plan A',
-    plantIds,
     beds,
     garden,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  }
+}
+
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
+
+function sanitizeSowing(raw: unknown): Sowing | null {
+  if (!isObj(raw) || typeof raw.plantId !== 'string' || typeof raw.date !== 'string') return null
+  const m = DATE_RE.exec(raw.date)
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12 || Number(m[3]) < 1 || Number(m[3]) > 31) return null
+  const season = num(raw.season, Number(m[1]))
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : makeId(),
+    plantId: raw.plantId,
+    date: raw.date,
+    season: Number.isInteger(season) ? season : Number(m[1]),
   }
 }
 
@@ -100,20 +127,30 @@ export function sanitizeUserData(raw: unknown): UserData {
         .map((p) => ({ ...p, custom: true }))
     : []
   const activePlanId = plans.some((p) => p.id === raw.activePlanId) ? (raw.activePlanId as string) : plans[0].id
-  return { plans, activePlanId, customPlants }
+
+  // Version 1 hade "årets växter" i varje plan (plantIds). De flyttas till förrådet.
+  const legacy = (Array.isArray(raw.plans) ? raw.plans : []).flatMap((p) =>
+    isObj(p)
+      ? [...strList(p.plantIds), ...(Array.isArray(p.beds) ? p.beds.flatMap((b) => (isObj(b) ? strList(b.plantIds) : [])) : [])]
+      : [],
+  )
+  const pantry = [...new Set([...strList(raw.pantry), ...(Array.isArray(raw.pantry) ? [] : legacy)])]
+  const sowings = Array.isArray(raw.sowings) ? raw.sowings.map(sanitizeSowing).filter((s): s is Sowing => !!s) : []
+
+  return { plans, activePlanId, customPlants, pantry, sowings }
 }
 
 /* ---------- Säkerhetskopia ---------- */
 
 export interface Backup {
   app: 'knopp'
-  version: 1
+  version: 2
   exportedAt: string
   data: UserData
 }
 
 export function makeBackup(data: UserData): Backup {
-  return { app: 'knopp', version: 1, exportedAt: new Date().toISOString(), data }
+  return { app: 'knopp', version: 2, exportedAt: new Date().toISOString(), data }
 }
 
 export function parseBackup(text: string): UserData {

@@ -1,30 +1,35 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { MonthStrip } from '../components/MonthStrip'
+import { startWord } from '../components/SowToggle'
 import { Button, PlantIcon, inputClass } from '../components/ui'
-import { useAllPlants, usePlanPlants } from '../lib/catalog'
+import { useAllPlants, useGardenPlants, useSeasonSowings } from '../lib/catalog'
 import { PRODUCT_TYPE_LABEL, matchesSearch, plantTitle } from '../lib/plants'
 import { useActivePlan, useStore } from '../lib/store'
 import { currentMonth, useUi } from '../lib/ui'
-import type { Plant } from '../types'
+import { formatDate } from '../lib/userData'
+import type { Plant, Sowing } from '../types'
 
 const MAX_RESULTS = 50
 
 /**
- * Sök fram fröerna ni har köpt och lägg till dem i årets plan.
- * Utan sökord visas bara årets växter – katalogen kan ha tusentals produkter.
+ * Sök fram fröerna ni har köpt och lägg dem i förrådet.
+ * Utan sökord visas bara förrådet – katalogen kan ha tusentals produkter.
  */
 export function PlantsView() {
   const all = useAllPlants()
   const plan = useActivePlan()
-  const planPlants = usePlanPlants(plan)
+  const gardenPlants = useGardenPlants()
+  const pantry = useStore((s) => s.pantry)
+  const sown = useSeasonSowings()
   const openEditor = useUi((s) => s.openEditor)
   const [query, setQuery] = useState('')
   const q = useDeferredValue(query.trim())
 
-  const inPlan = useMemo(() => new Set(plan.plantIds), [plan.plantIds])
+  const inPantry = useMemo(() => new Set(pantry), [pantry])
   const hits = useMemo(() => (q ? all.filter((p) => matchesSearch(p, q)) : []), [all, q])
-  const retailers = useMemo(() => new Set(all.map((p) => p.retailer).filter(Boolean)).size, [all])
+  const retailers = useMemo(() => new Set(all.map((p) => p.retailer).filter((r): r is string => !!r)).size, [all])
+  const listProps = { inPantry, sown, season: plan.year }
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -56,7 +61,7 @@ export function PlantsView() {
           <EmptyResult query={q} onClear={() => setQuery('')} />
         ) : (
           <>
-            <PlantList plants={hits.slice(0, MAX_RESULTS)} inPlan={inPlan} year={plan.year} />
+            <PlantList plants={hits.slice(0, MAX_RESULTS)} {...listProps} />
             {hits.length > MAX_RESULTS && (
               <p className="mt-3 text-center text-sm text-muted">
                 Visar {MAX_RESULTS} av {hits.length}. Skriv fler ord, till exempel sorten eller butiken, för att hitta rätt.
@@ -66,13 +71,16 @@ export function PlantsView() {
         )
       ) : (
         <section className="mt-6">
-          <h2 className="font-display text-2xl font-semibold">Våra växter {plan.year}</h2>
-          {planPlants.length === 0 ? (
+          <h2 className="font-display text-2xl font-semibold">Förrådet</h2>
+          {gardenPlants.length === 0 ? (
             <p className="mt-2 text-muted">
-              Inga än. Sök fram fröerna ni har köpt och tryck på Lägg till, så hamnar de här och i kalendern.
+              Tomt än. Sök fram fröerna, lökarna och knölarna ni har hemma och tryck på Lägg till.
             </p>
           ) : (
-            <PlantList plants={planPlants} inPlan={inPlan} year={plan.year} />
+            <>
+              <p className="mt-1 text-muted">Det ni har hemma. Förrådet följer med från år till år.</p>
+              <PlantList plants={gardenPlants} {...listProps} />
+            </>
           )}
         </section>
       )}
@@ -80,19 +88,27 @@ export function PlantsView() {
   )
 }
 
-function PlantList({ plants, inPlan, year }: { plants: Plant[]; inPlan: Set<string>; year: number }) {
+interface ListProps {
+  inPantry: Set<string>
+  sown: Map<string, Sowing[]>
+  season: number
+}
+
+function PlantList({ plants, ...props }: ListProps & { plants: Plant[] }) {
   return (
     <ul className="mt-3 overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
       {plants.map((p) => (
-        <PlantRow key={p.id} plant={p} added={inPlan.has(p.id)} year={year} />
+        <PlantRow key={p.id} plant={p} {...props} />
       ))}
     </ul>
   )
 }
 
-function PlantRow({ plant, added, year }: { plant: Plant; added: boolean; year: number }) {
-  const togglePlant = useStore((s) => s.togglePlant)
+function PlantRow({ plant, inPantry, sown, season }: ListProps & { plant: Plant }) {
+  const togglePantry = useStore((s) => s.togglePantry)
   const openPlant = useUi((s) => s.openPlant)
+  const added = inPantry.has(plant.id)
+  const sowings = sown.get(plant.id)
   const source = plant.custom ? 'Egen växt' : plant.retailer
   const type = plant.productType && plant.productType !== 'frö' ? PRODUCT_TYPE_LABEL[plant.productType] : null
   return (
@@ -105,6 +121,12 @@ function PlantRow({ plant, added, year }: { plant: Plant; added: boolean; year: 
             {plant.variety && <span>'{plant.variety}'</span>}
           </span>
           {(source || type) && <span className="block text-sm text-muted">{[source, type].filter(Boolean).join(', ')}</span>}
+          {sowings && (
+            <span className="flex items-center gap-1 text-sm font-bold text-leaf">
+              <Icon name="check" className="size-4" />
+              {startWord(plant)} {formatDate(sowings[sowings.length - 1].date, season)}
+            </span>
+          )}
           <span className="mt-1.5 block max-w-64">
             <MonthStrip plant={plant} currentMonth={currentMonth()} />
           </span>
@@ -112,15 +134,15 @@ function PlantRow({ plant, added, year }: { plant: Plant; added: boolean; year: 
       </button>
       <button
         type="button"
-        onClick={() => togglePlant(plant.id)}
+        onClick={() => togglePantry(plant.id)}
         aria-pressed={added}
-        aria-label={added ? `Ta bort ${plantTitle(plant)} från ${year}` : `Lägg till ${plantTitle(plant)} i ${year}`}
+        aria-label={added ? `Ta bort ${plantTitle(plant)} ur förrådet` : `Lägg ${plantTitle(plant)} i förrådet`}
         className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition ${
           added ? 'bg-leaf text-leaf-ink' : 'bg-sunken text-ink ring-1 ring-line hover:bg-leaf-soft'
         }`}
       >
         <Icon name={added ? 'check' : 'plus'} className="size-4" />
-        {added ? 'Med' : 'Lägg till'}
+        {added ? 'I förrådet' : 'Lägg till'}
       </button>
     </li>
   )

@@ -88,21 +88,36 @@ export interface Bed {
   plantIds: string[]
 }
 
-/** En plan för ett odlingsår. Ett år kan ha flera planer (varianter). */
+/**
+ * En plan för ett odlingsår: hur trädgården och bäddarna ser ut.
+ * Ett år kan ha flera planer (varianter) för att testa olika upplägg.
+ */
 export interface Plan {
   id: string
   year: number
   name: string
-  /** Växterna vi tänker odla det här året. */
-  plantIds: string[]
   beds: Bed[]
   /** Trädgårdens storlek i cm. */
   garden: { w: number; h: number }
   createdAt: string
 }
 
+/** Något vi har sått eller planterat. */
+export interface Sowing {
+  id: string
+  plantId: string
+  /** Datum, "2027-03-12". */
+  date: string
+  /** Odlingsåret det hör till. Chili som sås i december räknas till nästa år. */
+  season: number
+}
+
 export interface UserData {
   plans: Plan[]
   activePlanId: string
   customPlants: Plant[]
+  /** Förrådet: det vi har hemma. Följer med från år till år. */
+  pantry: string[]
+  /** Allt vi har sått eller planterat, alla år. */
+  sowings: Sowing[]
 }

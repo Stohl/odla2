@@ -6,15 +6,16 @@ Familjens enkla odlingskalender, för er som odlar på skoj när det finns tid �
 
 ## Vad den gör
 
-- **Nu:** Startsidan visar vad ni kan så, plantera eller skörda den här månaden och vad som kommer härnäst. Om det är
-  sista månaden för något står det, men utan tjat. Längst ner finns hela årets kalender för era växter.
-- **Växter:** Sök fram fröerna ni har köpt, till exempel "tomat impecta", och lägg till dem i årets plan. Varje
-  växt visar butikens tider och odlingsfakta och har en länk till produkten. Finns den inte kan ni lägga till en
-  egen.
+- **Nu:** Startsidan visar vad ni kan så eller plantera den här månaden från det ni har i förrådet. Bocka av det ni
+  sår, så visar Knopp när det är dags att plantera ut och skörda – bara för det ni faktiskt har sått. Längst ner finns
+  hela årets kalender.
+- **Växter och förrådet:** Sök fram fröerna, lökarna och knölarna ni har hemma, till exempel "tomat impecta", och
+  lägg dem i förrådet. Förrådet följer med från år till år. Varje växt visar butikens tider och odlingsfakta, när ni
+  sådde den och en länk till produkten. Finns den inte kan ni lägga till en egen.
 - **Trädgård:** Rita upp trädgården med bäddar på ett rutnät. Dra bäddarna på plats, ändra storlek och välj vad som
   ska växa i varje bädd. Appen räknar ungefär hur många plantor som ryms.
-- **Planer per år:** Varje år har en egen plan. Vill ni testa två upplägg kan ni göra en variant (Plan B). Planera
-  nästa år med samma bäddar som i år.
+- **Planer per år:** Varje år har en egen trädgårdsplan. Vill ni testa två upplägg kan ni göra en variant (Plan B).
+  Planera nästa år med samma bäddar som i år.
 - **Säkerhetskopia:** Allt sparas i webbläsaren. Under menyn ⋯ kan ni spara en kopia som fil och läsa in den på en
   annan telefon eller dator.
 
