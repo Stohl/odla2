@@ -4,7 +4,7 @@ import type { Plant } from '../types'
 import { describeMonths, isLastChance, monthRuns, nextNewTasks, tasksForMonth } from './calendar'
 import { estimateCount, findFreeSpot, fitInGarden } from './garden'
 import { matchesSearch, normalizePlant, parseCatalog, plantEmoji, safeUrl, slugify } from './plants'
-import { defaultYear, makeBackup, newPlan, nextPlanName, parseBackup, planLabel, sanitizeUserData } from './userData'
+import { backupText, defaultYear, makeBackup, newPlan, nextPlanName, parseBackup, planLabel, sanitizeUserData } from './userData'
 
 // Liten testkatalog med påhittade butiker, så att testerna inte beror på vad scrapern hittar.
 const catalog = parseCatalog(JSON.parse(readFileSync('src/lib/testdata/plants.json', 'utf8')))
@@ -206,6 +206,17 @@ describe('planer och säkerhetskopior', () => {
       sowings: [{ id: 's1', plantId: 'krasse', date: '2026-12-02', season: 2027 }],
     }
     expect(parseBackup(JSON.stringify(makeBackup(data)))).toEqual(data)
+  })
+
+  it('läser inklistrad text, även med radbrytningar och text runt omkring', () => {
+    const plan = newPlan(2027, 'Plan A')
+    const data = { plans: [plan], activePlanId: plan.id, customPlants: [] as Plant[], pantry: ['krasse'], sowings: [] }
+    const text = backupText(data)
+    expect(text).not.toContain('\n')
+    expect(parseBackup(text)).toEqual(data)
+    // Ett mejl kan bryta den långa raden, och man kan råka få med lite text runt omkring.
+    const bruten = text.replace(/(.{60})/g, '$1\r\n')
+    expect(parseBackup(`Knopp 2 dec:\n${bruten}\n\nHälsningar`)).toEqual(data)
   })
 
   it('ger begripliga fel för fel fil', () => {

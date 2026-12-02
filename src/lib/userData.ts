@@ -117,9 +117,9 @@ function sanitizeSowing(raw: unknown): Sowing | null {
  * Kastar ett fel med en begriplig text om det inte går.
  */
 export function sanitizeUserData(raw: unknown): UserData {
-  if (!isObj(raw)) throw new Error('Filen innehåller ingen Knopp-data.')
+  if (!isObj(raw)) throw new Error('Det finns ingen Knopp-data i säkerhetskopian.')
   const plans = Array.isArray(raw.plans) ? raw.plans.map(sanitizePlan).filter((p): p is Plan => !!p) : []
-  if (plans.length === 0) throw new Error('Hittade inga planer i filen.')
+  if (plans.length === 0) throw new Error('Hittade inga planer i säkerhetskopian.')
   const customPlants = Array.isArray(raw.customPlants)
     ? raw.customPlants
         .map(normalizePlant)
@@ -153,12 +153,34 @@ export function makeBackup(data: UserData): Backup {
   return { app: 'knopp', version: 2, exportedAt: new Date().toISOString(), data }
 }
 
+/** Säkerhetskopian som text på en rad, för att kopiera och klistra in. */
+export const backupText = (data: UserData) => JSON.stringify(makeBackup(data))
+
+/**
+ * Läser JSON förlåtande: text före { och efter } tas bort, och radbrytningar som ett mejl eller
+ * en anteckningsapp har lagt in i den långa raden tas bort.
+ */
+function parseLenient(text: string): unknown {
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  const candidates = [text, start >= 0 && end > start ? text.slice(start, end + 1) : '']
+  for (const c of candidates.filter(Boolean)) {
+    for (const t of [c, c.replace(/[\r\n]+/g, '')]) {
+      try {
+        return JSON.parse(t)
+      } catch {
+        // prova nästa
+      }
+    }
+  }
+  return undefined
+}
+
+/** Läser en säkerhetskopia, från en fil eller inklistrad text. */
 export function parseBackup(text: string): UserData {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    throw new Error('Filen går inte att läsa. Välj en .json-fil som du har sparat från Knopp.')
+  const raw = parseLenient(text)
+  if (raw === undefined) {
+    throw new Error('Säkerhetskopian går inte att läsa. Använd en fil eller text som ni har sparat från Knopp.')
   }
   if (!isObj(raw) || raw.app !== 'knopp') throw new Error('Det här ser inte ut som en säkerhetskopia från Knopp.')
   return sanitizeUserData(raw.data)
