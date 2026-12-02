@@ -1,7 +1,7 @@
 /**
  * Datatyper för Knopp.
  *
- * Växtkatalogen (Plant, Offer, Catalog) är kontraktet mot scrapern:
+ * Växtkatalogen (Plant, Catalog) är kontraktet mot scrapern:
  * scrapern skriver public/data/plants.json i det här formatet.
  * Se docs/dataformat.md för en beskrivning på svenska.
  */
@@ -10,32 +10,25 @@
 export type Month = number
 
 /** Saker man gör med en växt under året. */
-export type ActivityKey = 'sowIndoors' | 'sowOutdoors' | 'plantOut' | 'harvest' | 'bloom'
+/** `sow` används när butiken inte säger om man ska så inne eller ute. */
+export type ActivityKey = 'sowIndoors' | 'sowOutdoors' | 'sow' | 'plantOut' | 'harvest' | 'bloom'
 
 export type Category = 'grönsak' | 'krydda' | 'blomma' | 'bär-frukt' | 'övrigt'
 
-export type Sun = 'sol' | 'halvskugga' | 'skugga'
+/** Vad man köper: fröpåse, något som sätts i jorden (sättlök, potatis, knölar, lökar) eller en planta. */
+export type ProductType = 'frö' | 'lök-knöl' | 'planta'
 
-export type Difficulty = 'lätt' | 'medel' | 'svår'
+export type Sun = 'sol' | 'sol-halvskugga' | 'halvskugga' | 'skugga'
 
-/** Ett ställe där man kan köpa fröer till växten. */
-export interface Offer {
-  /** Butikens namn, t.ex. "Impecta". */
-  retailer: string
-  /** Länk till produktsidan. */
-  url: string
-  /** Pris i kronor, t.ex. 29.9. */
-  priceSek?: number
-  /** Ungefärligt antal frön i påsen. */
-  seedCount?: number
-  inStock?: boolean
-}
-
-/** En växt (art + sort) i katalogen. */
+/**
+ * En produkt från en butik, t.ex. Impectas påse med Tomat 'Gardener's Delight'.
+ * Samma sort från två butiker är två olika växter, så att man alltid får
+ * informationen från påsen man faktiskt köpte.
+ */
 export interface Plant {
   /**
-   * Stabilt id, t.ex. "tomat-gardeners-delight".
-   * Får inte ändras mellan scrapes – användarens planer pekar på id:t.
+   * Stabilt id: butik + sista delen av produktens adress, t.ex. "impecta-tomat-gardeners-delight".
+   * Får inte ändras mellan körningar – familjens planer pekar på id:t.
    */
   id: string
   /** Vardagsnamn på arten, t.ex. "Tomat". */
@@ -44,11 +37,17 @@ export interface Plant {
   variety?: string
   latinName?: string
   category: Category
-  /** Kort beskrivning, 1–3 meningar. */
-  description?: string
+  /** Saknas = frö. */
+  productType?: ProductType
+  /** Butikens namn, t.ex. "Impecta". Saknas för egna växter. */
+  retailer?: string
+  /** Produktnamnet precis som det står i butiken, så att man känner igen påsen. */
+  productName?: string
+  /** Länk till produktsidan. */
+  url?: string
+  /** Länk till butikens bild (bilden kopieras inte). */
   imageUrl?: string
   sun?: Sun
-  difficulty?: Difficulty
   /** Vilka månader varje moment passar (för odlingszon 1–3, södra/mellersta Sverige). */
   calendar: Partial<Record<ActivityKey, Month[]>>
   /** Avstånd mellan plantor i cm. */
@@ -56,10 +55,12 @@ export interface Plant {
   /** Avstånd mellan rader i cm. */
   rowSpacingCm?: number
   heightCm?: number
+  sowingDepthCm?: number
   germinationDays?: { min: number; max: number }
   /** Ungefär antal dagar från sådd till skörd. */
   daysToHarvest?: number
-  offers?: Offer[]
+  /** Egen anteckning. Används bara för egna växter. */
+  description?: string
   /** Sätts av appen för växter som användaren själv har lagt till. */
   custom?: boolean
 }

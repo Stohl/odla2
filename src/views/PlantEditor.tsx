@@ -113,7 +113,7 @@ function Form({ existing, initialName, onDone }: { existing?: Plant; initialName
         <legend className="font-bold">När?</legend>
         <p className="text-sm text-muted">Tryck på månaderna. Det står oftast på fröpåsen.</p>
         <div className="mt-3 space-y-3">
-          {ACTIVITIES.map((a) => (
+          {ACTIVITIES.filter((a) => a.key !== 'sow' || calendar.sow?.length).map((a) => (
             <div key={a.key}>
               <p className="mb-1 flex items-center gap-2 text-sm">
                 <span className="h-2 w-4 rounded-full" style={{ background: a.color }} />

@@ -4,12 +4,10 @@ import { Icon } from '../components/Icon'
 import { Badge, Button, PlantIcon } from '../components/ui'
 import { ACTIVITIES, describeMonths } from '../lib/calendar'
 import { usePlantMap } from '../lib/catalog'
-import { DIFFICULTY_LABEL, SUN_LABEL, plantTitle } from '../lib/plants'
+import { PRODUCT_TYPE_LABEL, SUN_LABEL, plantTitle } from '../lib/plants'
 import { useActivePlan, useStore } from '../lib/store'
 import { currentMonth, useUi } from '../lib/ui'
 import type { Plant } from '../types'
-
-const kr = (n: number) => n.toLocaleString('sv-SE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' kr'
 
 export function PlantSheet() {
   const plantId = useUi((s) => s.plantId)
@@ -45,21 +43,37 @@ function Details({ plant }: { plant: Plant }) {
       `${plant.spacingCm} cm mellan plantorna${plant.rowSpacingCm ? `, ${plant.rowSpacingCm} cm mellan raderna` : ''}`,
     ],
     plant.heightCm && ['Höjd', `ca ${plant.heightCm} cm`],
+    plant.sowingDepthCm && ['Sådjup', `${plant.sowingDepthCm.toLocaleString('sv-SE')} cm`],
     plant.germinationDays && ['Gror på', `${plant.germinationDays.min}–${plant.germinationDays.max} dagar`],
     plant.daysToHarvest && ['Skörd', `ca ${plant.daysToHarvest} dagar efter sådd`],
   ].filter((f): f is [string, string] => !!f)
 
+  const type = plant.productType && plant.productType !== 'frö' ? PRODUCT_TYPE_LABEL[plant.productType] : null
+
   return (
     <div className="space-y-6">
-      {(plant.difficulty || plant.sun || plant.custom) && (
-        <div className="flex flex-wrap gap-2">
-          {plant.difficulty && (
-            <Badge tone={plant.difficulty === 'lätt' ? 'leaf' : 'plain'}>{DIFFICULTY_LABEL[plant.difficulty]}</Badge>
-          )}
+      {(type || plant.sun || plant.custom) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {type && <Badge>{type}</Badge>}
           {plant.sun && <Badge>{SUN_LABEL[plant.sun]}</Badge>}
           {plant.custom && <Badge>Egen växt</Badge>}
           {plant.custom && <EditButton id={plant.id} />}
         </div>
+      )}
+
+      {plant.retailer && (
+        <a
+          href={plant.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ring-line hover:bg-sunken"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Från {plant.retailer}</span>
+            {plant.productName && <span className="block text-sm text-muted">{plant.productName}</span>}
+          </span>
+          {plant.url && <Icon name="external" className="size-4 shrink-0 text-muted" />}
+        </a>
       )}
 
       {plant.description && <p className="leading-relaxed">{plant.description}</p>}
@@ -88,35 +102,6 @@ function Details({ plant }: { plant: Plant }) {
               </div>
             ))}
           </dl>
-        </section>
-      )}
-
-      {plant.offers && plant.offers.length > 0 && (
-        <section>
-          <h3 className="mb-2 font-display text-lg font-semibold">Köp fröer</h3>
-          <ul className="space-y-2">
-            {plant.offers.map((o) => (
-              <li key={o.url}>
-                <a
-                  href={o.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ring-line hover:bg-sunken"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{o.retailer}</span>
-                    <span className="block text-sm text-muted">
-                      {[o.seedCount && `ca ${o.seedCount} frön`, o.inStock === false && 'slut i lager']
-                        .filter(Boolean)
-                        .join(', ') || 'Till butiken'}
-                    </span>
-                  </span>
-                  {o.priceSek && <span className="font-bold">{kr(o.priceSek)}</span>}
-                  <Icon name="external" className="size-4 text-muted" />
-                </a>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
     </div>

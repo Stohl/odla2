@@ -8,8 +8,9 @@ Familjens enkla odlingskalender, för er som odlar på skoj när det finns tid �
 
 - **Nu:** Startsidan visar vad ni kan så, plantera eller skörda den här månaden och vad som kommer härnäst. Om det är
   sista månaden för något står det, men utan tjat. Längst ner finns hela årets kalender för era växter.
-- **Växter:** Sök bland växterna, lägg till dem ni vill odla i år och se när man sår, var man köper fröer och vad de
-  kostar. Finns inte växten kan ni lägga till en egen.
+- **Växter:** Sök fram fröerna ni har köpt, till exempel "tomat impecta", och lägg till dem i årets plan. Varje
+  växt visar butikens tider och odlingsfakta och har en länk till produkten. Finns den inte kan ni lägga till en
+  egen.
 - **Trädgård:** Rita upp trädgården med bäddar på ett rutnät. Dra bäddarna på plats, ändra storlek och välj vad som
   ska växa i varje bädd. Appen räknar ungefär hur många plantor som ryms.
 - **Planer per år:** Varje år har en egen plan. Vill ni testa två upplägg kan ni göra en variant (Plan B). Planera
@@ -19,8 +20,9 @@ Familjens enkla odlingskalender, för er som odlar på skoj när det finns tid �
 
 ## Växtdata
 
-Alla växter ligger i `public/data/plants.json`. Just nu är det fem påhittade testväxter. En separat scraper ska
-senare fylla filen med riktiga växter från fröbutikerna. Formatet beskrivs i [docs/dataformat.md](docs/dataformat.md).
+Alla växter ligger i `public/data/plants.json`. Varje produkt i en butik är en egen växt, så att ni hittar just
+påsen ni köpte. Just nu är det sex påhittade testprodukter. En separat scraper ska fylla filen med riktiga produkter
+från fröbutikerna. Formatet och reglerna för scrapern beskrivs i [docs/dataformat.md](docs/dataformat.md).
 
 ## Utveckling
 

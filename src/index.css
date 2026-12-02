@@ -28,6 +28,7 @@
 
   --color-act-indoor: #4a7fd6;
   --color-act-outdoor: #3e9b4f;
+  --color-act-sow: #2a9d8f;
   --color-act-plantout: #8c63c9;
   --color-act-harvest: #e58a1f;
   --color-act-bloom: #e05a93;
@@ -52,6 +53,7 @@
 
     --color-act-indoor: #6f9ae6;
     --color-act-outdoor: #5cb86b;
+    --color-act-sow: #4fbdb0;
     --color-act-plantout: #a888dc;
     --color-act-harvest: #f0a043;
     --color-act-bloom: #ec7aaa;

@@ -34,6 +34,7 @@ export interface ActivityInfo {
 export const ACTIVITIES: ActivityInfo[] = [
   { key: 'sowIndoors', label: 'Så inne', verb: 'så inne', color: 'var(--color-act-indoor)' },
   { key: 'sowOutdoors', label: 'Så ute', verb: 'så ute', color: 'var(--color-act-outdoor)' },
+  { key: 'sow', label: 'Så', verb: 'så', color: 'var(--color-act-sow)' },
   { key: 'plantOut', label: 'Plantera ut', verb: 'plantera ut', color: 'var(--color-act-plantout)' },
   { key: 'harvest', label: 'Skörda', verb: 'skörda', color: 'var(--color-act-harvest)' },
   { key: 'bloom', label: 'Blommar', verb: 'njuta av blommorna', color: 'var(--color-act-bloom)' },
@@ -104,16 +105,6 @@ export function nextNewTasks(plants: Plant[], from: Month): { month: Month; task
     if (fresh.length > 0) return { month: m, tasks: fresh }
   }
   return null
-}
-
-/** Katalogväxter som går att så just nu – förslag när man vill hitta på något. */
-export function sowableNow(plants: Plant[], m: Month, exclude: Set<string>, limit = 3): Plant[] {
-  const rank = { lätt: 0, medel: 1, svår: 2 } as const
-  return plants
-    .filter((p) => !exclude.has(p.id))
-    .filter((p) => p.calendar.sowIndoors?.includes(m) || p.calendar.sowOutdoors?.includes(m))
-    .sort((a, b) => rank[a.difficulty ?? 'medel'] - rank[b.difficulty ?? 'medel'] || a.name.localeCompare(b.name, 'sv'))
-    .slice(0, limit)
 }
 
 /** Kort text om när något kan göras, t.ex. "mars–april" eller "hela året". */

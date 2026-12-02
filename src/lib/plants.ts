@@ -1,4 +1,4 @@
-import type { ActivityKey, Catalog, Category, Difficulty, Offer, Plant, Sun } from '../types'
+import type { ActivityKey, Catalog, Category, Plant, ProductType, Sun } from '../types'
 
 export const CATEGORIES: { key: Category; label: string; plural: string; emoji: string }[] = [
   { key: 'grönsak', label: 'Grönsak', plural: 'Grönsaker', emoji: '🥕' },
@@ -40,12 +40,17 @@ export function plantEmoji(p: Pick<Plant, 'name' | 'category'>): string {
 
 export const plantTitle = (p: Pick<Plant, 'name' | 'variety'>) => (p.variety ? `${p.name} '${p.variety}'` : p.name)
 
-export const SUN_LABEL: Record<Sun, string> = { sol: 'Sol', halvskugga: 'Halvskugga', skugga: 'Skugga' }
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = { lätt: 'Lättodlad', medel: 'Lagom svår', svår: 'Kräver lite mer' }
+export const SUN_LABEL: Record<Sun, string> = {
+  sol: 'Sol',
+  'sol-halvskugga': 'Sol till halvskugga',
+  halvskugga: 'Halvskugga',
+  skugga: 'Skugga',
+}
+export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = { frö: 'Fröer', 'lök-knöl': 'Lök eller knöl', planta: 'Planta' }
 
 /* ---------- Validering av data som kommer utifrån (scraper, import) ---------- */
 
-const ACTIVITY_KEYS: ActivityKey[] = ['sowIndoors', 'sowOutdoors', 'plantOut', 'harvest', 'bloom']
+const ACTIVITY_KEYS: ActivityKey[] = ['sowIndoors', 'sowOutdoors', 'sow', 'plantOut', 'harvest', 'bloom']
 const CATEGORY_KEYS = CATEGORIES.map((c) => c.key)
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -69,20 +74,6 @@ function months(v: unknown): number[] | undefined {
   if (!Array.isArray(v)) return undefined
   const ms = [...new Set(v.filter((m): m is number => Number.isInteger(m) && m >= 1 && m <= 12))].sort((a, b) => a - b)
   return ms.length ? ms : undefined
-}
-
-function offer(v: unknown): Offer | undefined {
-  if (!isObj(v)) return undefined
-  const retailer = str(v.retailer)
-  const url = safeUrl(v.url)
-  if (!retailer || !url) return undefined
-  return {
-    retailer,
-    url,
-    priceSek: posNum(v.priceSek),
-    seedCount: posNum(v.seedCount),
-    inStock: typeof v.inStock === 'boolean' ? v.inStock : undefined,
-  }
 }
 
 /** Gör om ett okänt objekt till en giltig växt, eller null om det saknar id/namn. */
@@ -110,17 +101,20 @@ export function normalizePlant(raw: unknown): Plant | null {
     variety: str(raw.variety),
     latinName: str(raw.latinName),
     category: oneOf(raw.category, CATEGORY_KEYS) ?? 'övrigt',
-    description: str(raw.description),
+    productType: oneOf(raw.productType, ['frö', 'lök-knöl', 'planta'] as const),
+    retailer: str(raw.retailer),
+    productName: str(raw.productName),
+    url: safeUrl(raw.url),
     imageUrl: safeUrl(raw.imageUrl),
-    sun: oneOf(raw.sun, ['sol', 'halvskugga', 'skugga'] as const),
-    difficulty: oneOf(raw.difficulty, ['lätt', 'medel', 'svår'] as const),
+    sun: oneOf(raw.sun, ['sol', 'sol-halvskugga', 'halvskugga', 'skugga'] as const),
     calendar,
     spacingCm: posNum(raw.spacingCm),
     rowSpacingCm: posNum(raw.rowSpacingCm),
     heightCm: posNum(raw.heightCm),
+    sowingDepthCm: posNum(raw.sowingDepthCm),
     germinationDays: gMin && gMax ? { min: Math.min(gMin, gMax), max: Math.max(gMin, gMax) } : undefined,
     daysToHarvest: posNum(raw.daysToHarvest),
-    offers: Array.isArray(raw.offers) ? raw.offers.map(offer).filter((o): o is Offer => !!o) : undefined,
+    description: str(raw.description),
     custom: raw.custom === true ? true : undefined,
   }
   // Ta bort tomma fält så att objekten blir lätta att läsa i exporter.
@@ -146,15 +140,27 @@ export function parseCatalog(raw: unknown): Catalog {
   }
 }
 
-/** Sök på namn, sort och latinskt namn. Tål små/stora bokstäver. */
+const searchText = (p: Plant) =>
+  [p.name, p.variety, p.latinName, p.retailer, p.productName].filter(Boolean).join(' ').toLocaleLowerCase('sv')
+
+/**
+ * Sök på namn, sort, latinskt namn, butik och produktnamn. Alla ord måste
+ * finnas med, så "tomat impecta" hittar Impectas tomater.
+ */
 export function matchesSearch(p: Plant, query: string): boolean {
-  const q = query.trim().toLocaleLowerCase('sv')
-  if (!q) return true
-  return [p.name, p.variety, p.latinName].some((s) => s?.toLocaleLowerCase('sv').includes(q))
+  const words = query.toLocaleLowerCase('sv').replace(/['"]/g, ' ').split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const text = searchText(p)
+  return words.every((w) => text.includes(w))
 }
 
 export function sortPlants(plants: Plant[]): Plant[] {
-  return [...plants].sort((a, b) => a.name.localeCompare(b.name, 'sv') || (a.variety ?? '').localeCompare(b.variety ?? '', 'sv'))
+  return [...plants].sort(
+    (a, b) =>
+      a.name.localeCompare(b.name, 'sv') ||
+      (a.variety ?? '').localeCompare(b.variety ?? '', 'sv') ||
+      (a.retailer ?? '').localeCompare(b.retailer ?? '', 'sv'),
+  )
 }
 
 export function slugify(s: string): string {

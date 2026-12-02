@@ -1,41 +1,30 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { MonthStrip } from '../components/MonthStrip'
-import { Badge, Button, PlantIcon, inputClass } from '../components/ui'
-import { useAllPlants } from '../lib/catalog'
-import { CATEGORIES, matchesSearch, plantTitle } from '../lib/plants'
+import { Button, PlantIcon, inputClass } from '../components/ui'
+import { useAllPlants, usePlanPlants } from '../lib/catalog'
+import { PRODUCT_TYPE_LABEL, matchesSearch, plantTitle } from '../lib/plants'
 import { useActivePlan, useStore } from '../lib/store'
 import { currentMonth, useUi } from '../lib/ui'
 import type { Plant } from '../types'
 
-type Filter = 'alla' | 'vara' | 'latta' | Plant['category']
+const MAX_RESULTS = 50
 
+/**
+ * Sök fram fröerna ni har köpt och lägg till dem i årets plan.
+ * Utan sökord visas bara årets växter – katalogen kan ha tusentals produkter.
+ */
 export function PlantsView() {
   const all = useAllPlants()
   const plan = useActivePlan()
+  const planPlants = usePlanPlants(plan)
   const openEditor = useUi((s) => s.openEditor)
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<Filter>('alla')
+  const q = useDeferredValue(query.trim())
 
   const inPlan = useMemo(() => new Set(plan.plantIds), [plan.plantIds])
-
-  const filters = useMemo(() => {
-    const cats = CATEGORIES.filter((c) => all.some((p) => p.category === c.key))
-    return [
-      { key: 'alla' as Filter, label: 'Alla' },
-      { key: 'vara' as Filter, label: `Våra växter (${plan.plantIds.length})` },
-      { key: 'latta' as Filter, label: 'Lättodlade' },
-      ...cats.map((c) => ({ key: c.key as Filter, label: c.plural })),
-    ]
-  }, [all, plan.plantIds.length])
-
-  const shown = all.filter((p) => {
-    if (!matchesSearch(p, query)) return false
-    if (filter === 'vara') return inPlan.has(p.id)
-    if (filter === 'latta') return p.difficulty === 'lätt'
-    if (filter === 'alla') return true
-    return p.category === filter
-  })
+  const hits = useMemo(() => (q ? all.filter((p) => matchesSearch(p, q)) : []), [all, q])
+  const retailers = useMemo(() => new Set(all.map((p) => p.retailer).filter(Boolean)).size, [all])
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -53,44 +42,59 @@ export function PlantsView() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Sök, t.ex. tomat"
-          aria-label="Sök växt"
+          placeholder="Sök, t.ex. tomat impecta"
+          aria-label="Sök på namn, sort eller butik"
           className={`${inputClass} pl-10`}
         />
       </div>
+      <p className="mt-2 text-sm text-muted">
+        {all.length} växter{retailers > 1 ? ` från ${retailers} butiker` : ''}. Sök på namn, sort eller butik.
+      </p>
 
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Visa">
-        {filters.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            aria-pressed={filter === f.key}
-            className={`min-h-9 shrink-0 rounded-full px-3.5 text-sm font-bold whitespace-nowrap ring-1 ${
-              filter === f.key ? 'bg-ink text-page ring-ink' : 'bg-surface text-ink ring-line hover:bg-sunken'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {shown.length === 0 ? (
-        <EmptyResult query={query} filter={filter} onClear={() => (setQuery(''), setFilter('alla'))} />
+      {q ? (
+        hits.length === 0 ? (
+          <EmptyResult query={q} onClear={() => setQuery('')} />
+        ) : (
+          <>
+            <PlantList plants={hits.slice(0, MAX_RESULTS)} inPlan={inPlan} year={plan.year} />
+            {hits.length > MAX_RESULTS && (
+              <p className="mt-3 text-center text-sm text-muted">
+                Visar {MAX_RESULTS} av {hits.length}. Skriv fler ord, till exempel sorten eller butiken, för att hitta rätt.
+              </p>
+            )}
+          </>
+        )
       ) : (
-        <ul className="mt-4 overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
-          {shown.map((p) => (
-            <PlantRow key={p.id} plant={p} added={inPlan.has(p.id)} year={plan.year} />
-          ))}
-        </ul>
+        <section className="mt-6">
+          <h2 className="font-display text-2xl font-semibold">Våra växter {plan.year}</h2>
+          {planPlants.length === 0 ? (
+            <p className="mt-2 text-muted">
+              Inga än. Sök fram fröerna ni har köpt och tryck på Lägg till, så hamnar de här och i kalendern.
+            </p>
+          ) : (
+            <PlantList plants={planPlants} inPlan={inPlan} year={plan.year} />
+          )}
+        </section>
       )}
     </div>
+  )
+}
+
+function PlantList({ plants, inPlan, year }: { plants: Plant[]; inPlan: Set<string>; year: number }) {
+  return (
+    <ul className="mt-3 overflow-hidden rounded-3xl bg-surface ring-1 ring-line">
+      {plants.map((p) => (
+        <PlantRow key={p.id} plant={p} added={inPlan.has(p.id)} year={year} />
+      ))}
+    </ul>
   )
 }
 
 function PlantRow({ plant, added, year }: { plant: Plant; added: boolean; year: number }) {
   const togglePlant = useStore((s) => s.togglePlant)
   const openPlant = useUi((s) => s.openPlant)
+  const source = plant.custom ? 'Egen växt' : plant.retailer
+  const type = plant.productType && plant.productType !== 'frö' ? PRODUCT_TYPE_LABEL[plant.productType] : null
   return (
     <li className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
       <button type="button" onClick={() => openPlant(plant.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
@@ -98,9 +102,9 @@ function PlantRow({ plant, added, year }: { plant: Plant; added: boolean; year: 
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="font-bold">{plant.name}</span>
-            {plant.variety && <span className="text-muted">'{plant.variety}'</span>}
-            {plant.custom && <Badge>Egen</Badge>}
+            {plant.variety && <span>'{plant.variety}'</span>}
           </span>
+          {(source || type) && <span className="block text-sm text-muted">{[source, type].filter(Boolean).join(', ')}</span>}
           <span className="mt-1.5 block max-w-64">
             <MonthStrip plant={plant} currentMonth={currentMonth()} />
           </span>
@@ -122,22 +126,17 @@ function PlantRow({ plant, added, year }: { plant: Plant; added: boolean; year: 
   )
 }
 
-function EmptyResult({ query, filter, onClear }: { query: string; filter: Filter; onClear: () => void }) {
+function EmptyResult({ query, onClear }: { query: string; onClear: () => void }) {
   const openEditor = useUi((s) => s.openEditor)
-  if (filter === 'vara' && !query) {
-    return <p className="mt-8 text-center text-muted">Inga växter valda än. Tryck på Lägg till vid de växter ni vill odla.</p>
-  }
   return (
     <div className="mt-8 text-center">
-      <p className="text-muted">{query ? `Ingen växt matchar "${query}".` : 'Inga växter här.'}</p>
+      <p className="text-muted">Ingen växt matchar "{query}".</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {query && (
-          <Button variant="primary" onClick={() => openEditor('new', query.trim())}>
-            Lägg till "{query.trim()}" som egen växt
-          </Button>
-        )}
+        <Button variant="primary" onClick={() => openEditor('new', query)}>
+          Lägg till "{query}" som egen växt
+        </Button>
         <Button variant="ghost" onClick={onClear}>
-          Visa alla växter
+          Rensa sökningen
         </Button>
       </div>
     </div>

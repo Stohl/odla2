@@ -33,7 +33,14 @@ export function PlantIcon({ plant, size = 'md' }: { plant: Plant; size?: 'sm' | 
   return (
     <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-leaf-soft ${box}`} aria-hidden="true">
       {plant.imageUrl && !broken ? (
-        <img src={plant.imageUrl} alt="" className="size-full object-cover" loading="lazy" onError={() => setBroken(true)} />
+        <img
+          src={plant.imageUrl}
+          alt=""
+          className="size-full object-cover"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+        />
       ) : (
         plantEmoji(plant)
       )}

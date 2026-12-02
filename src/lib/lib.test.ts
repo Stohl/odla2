@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Plant } from '../types'
-import { describeMonths, isLastChance, monthRuns, nextNewTasks, sowableNow, tasksForMonth } from './calendar'
+import { describeMonths, isLastChance, monthRuns, nextNewTasks, tasksForMonth } from './calendar'
 import { estimateCount, findFreeSpot, fitInGarden } from './garden'
 import { matchesSearch, normalizePlant, parseCatalog, plantEmoji, safeUrl, slugify } from './plants'
 import { defaultYear, makeBackup, newPlan, nextPlanName, parseBackup, planLabel, sanitizeUserData } from './userData'
@@ -10,8 +10,9 @@ const catalog = parseCatalog(JSON.parse(readFileSync('public/data/plants.json', 
 const byId = (id: string) => catalog.plants.find((p) => p.id === id)!
 
 describe('testdatan', () => {
-  it('har fem giltiga växter', () => {
-    expect(catalog.plants).toHaveLength(5)
+  it('har sex giltiga växter, alla med butik', () => {
+    expect(catalog.plants).toHaveLength(6)
+    for (const p of catalog.plants) expect(p.retailer && p.url).toBeTruthy()
     for (const p of catalog.plants) expect(Object.keys(p.calendar).length).toBeGreaterThan(0)
   })
 })
@@ -34,21 +35,15 @@ describe('kalender', () => {
 
   it('hittar månadens uppgifter', () => {
     const tasks = tasksForMonth(catalog.plants, 6)
-    const morot = tasks.find((t) => t.plant.id === 'morot-nantes-2' && t.activity === 'sowOutdoors')
+    const morot = tasks.find((t) => t.plant.id === 'testfroer-morot-nantes-2-krav' && t.activity === 'sowOutdoors')
     expect(morot?.lastChance).toBe(true)
-    expect(tasks.some((t) => t.plant.id === 'tomat-gardeners-delight' && t.activity === 'plantOut')).toBe(true)
+    expect(tasks.some((t) => t.plant.id === 'exempelbutiken-tomat-gardeners-delight' && t.activity === 'plantOut')).toBe(true)
   })
 
   it('hoppar till nästa månad där något nytt händer', () => {
-    const next = nextNewTasks([byId('tomat-gardeners-delight'), byId('krasse')], 12)
+    const next = nextNewTasks([byId('exempelbutiken-tomat-gardeners-delight'), byId('testfroer-krasse')], 12)
     expect(next?.month).toBe(3)
-    expect(next?.tasks.map((t) => t.plant.id)).toEqual(['tomat-gardeners-delight'])
-  })
-
-  it('föreslår lätta växter som går att så nu', () => {
-    const tips = sowableNow(catalog.plants, 4, new Set(['morot-nantes-2']))
-    expect(tips[0].difficulty).toBe('lätt')
-    expect(tips.map((p) => p.id)).not.toContain('morot-nantes-2')
+    expect(next?.tasks.map((t) => t.plant.id)).toEqual(['exempelbutiken-tomat-gardeners-delight'])
   })
 
   it('beskriver månader i klartext', () => {
@@ -68,14 +63,18 @@ describe('växtdata utifrån', () => {
   it('godtar bara http(s)-länkar', () => {
     expect(safeUrl('javascript:alert(1)')).toBeUndefined()
     expect(safeUrl('https://example.com/a')).toBe('https://example.com/a')
-    const p = normalizePlant({ id: 'a', name: 'A', offers: [{ retailer: 'X', url: 'javascript:x' }] })!
-    expect(p.offers).toEqual([])
+    const p = normalizePlant({ id: 'a', name: 'A', url: 'javascript:x', imageUrl: 'data:image/png;base64,x' })!
+    expect(p.url).toBeUndefined()
+    expect(p.imageUrl).toBeUndefined()
   })
 
-  it('söker på namn, sort och latin', () => {
-    expect(matchesSearch(byId('tomat-gardeners-delight'), 'GARDENER')).toBe(true)
-    expect(matchesSearch(byId('tomat-gardeners-delight'), 'solanum')).toBe(true)
-    expect(matchesSearch(byId('tomat-gardeners-delight'), 'morot')).toBe(false)
+  it('söker på flera ord över namn, sort, latin och butik', () => {
+    expect(matchesSearch(byId('exempelbutiken-tomat-gardeners-delight'), 'tomat exempelbutiken')).toBe(true)
+    expect(matchesSearch(byId('exempelbutiken-tomat-gardeners-delight'), 'tomat testfröer')).toBe(false)
+    expect(matchesSearch(byId('testfroer-morot-nantes-2-krav'), 'krav')).toBe(true)
+    expect(matchesSearch(byId('exempelbutiken-tomat-gardeners-delight'), 'GARDENER')).toBe(true)
+    expect(matchesSearch(byId('exempelbutiken-tomat-gardeners-delight'), 'solanum')).toBe(true)
+    expect(matchesSearch(byId('exempelbutiken-tomat-gardeners-delight'), 'morot')).toBe(false)
   })
 
   it('väljer rätt emoji', () => {
@@ -100,8 +99,8 @@ describe('trädgård', () => {
   })
 
   it('uppskattar antal plantor', () => {
-    expect(estimateCount({ w: 120, h: 80 }, byId('tomat-gardeners-delight'), 1)).toBe(2)
-    expect(estimateCount({ w: 120, h: 80 }, byId('krasse'), 1)).toBeNull()
+    expect(estimateCount({ w: 120, h: 80 }, byId('exempelbutiken-tomat-gardeners-delight'), 1)).toBe(2)
+    expect(estimateCount({ w: 120, h: 80 }, byId('testfroer-krasse'), 1)).toBeNull()
   })
 })
 
@@ -123,7 +122,7 @@ describe('planer och säkerhetskopior', () => {
     const a = newPlan(2027, 'Plan A')
     a.beds.push({ id: 'b1', name: 'Bädd 1', x: 0, y: 0, w: 120, h: 80, plantIds: ['krasse'] })
     const b = newPlan(2028, 'Plan A', a)
-    b.beds[0].plantIds.push('morot-nantes-2')
+    b.beds[0].plantIds.push('testfroer-morot-nantes-2-krav')
     expect(a.beds[0].plantIds).toEqual(['krasse'])
     expect(b.beds[0].id).not.toBe('b1')
   })

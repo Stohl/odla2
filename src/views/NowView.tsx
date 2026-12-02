@@ -1,22 +1,19 @@
 import { useMemo } from 'react'
-import { Icon } from '../components/Icon'
 import { Legend, MonthHeader, MonthStrip } from '../components/MonthStrip'
 import { Badge, Button, PlantIcon } from '../components/ui'
-import { capitalize, groupTasks, monthName, nextNewTasks, sowableNow, tasksForMonth, type Task } from '../lib/calendar'
-import { useAllPlants, usePlanPlants } from '../lib/catalog'
+import { capitalize, groupTasks, monthName, nextNewTasks, tasksForMonth, type Task } from '../lib/calendar'
+import { usePlanPlants } from '../lib/catalog'
 import { plantTitle } from '../lib/plants'
-import { useActivePlan, useStore } from '../lib/store'
+import { useActivePlan } from '../lib/store'
 import { currentMonth, goToTab, useUi } from '../lib/ui'
 
 export function NowView() {
   const plan = useActivePlan()
   const plants = usePlanPlants(plan)
-  const all = useAllPlants()
   const month = currentMonth()
 
   const now = useMemo(() => groupTasks(tasksForMonth(plants, month)), [plants, month])
   const next = useMemo(() => nextNewTasks(plants, month), [plants, month])
-  const tips = useMemo(() => sowableNow(all, month, new Set(plan.plantIds)), [all, month, plan.plantIds])
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -58,8 +55,6 @@ export function NowView() {
         </section>
       )}
 
-      {tips.length > 0 && <Suggestions plants={tips} year={plan.year} />}
-
       {plants.length > 0 && <YearOverview />}
     </div>
   )
@@ -89,32 +84,6 @@ function TaskGroup({ label, color, tasks }: { label: string; color: string; task
         ))}
       </ul>
     </div>
-  )
-}
-
-function Suggestions({ plants, year }: { plants: ReturnType<typeof useAllPlants>; year: number }) {
-  const togglePlant = useStore((s) => s.togglePlant)
-  const openPlant = useUi((s) => s.openPlant)
-  return (
-    <section className="mt-8">
-      <h2 className="font-display text-2xl font-semibold">Går att så nu</h2>
-      <p className="text-muted">Om ni vill hitta på något nytt.</p>
-      <ul className="mt-3 space-y-2">
-        {plants.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface p-2 pl-3 ring-1 ring-line">
-            <button type="button" onClick={() => openPlant(p.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-              <PlantIcon plant={p} size="sm" />
-              <span className="min-w-0 truncate">{plantTitle(p)}</span>
-              {p.difficulty === 'lätt' && <Badge tone="leaf">Lättodlad</Badge>}
-            </button>
-            <Button onClick={() => togglePlant(p.id)} aria-label={`Lägg till ${plantTitle(p)} i ${year}`}>
-              <Icon name="plus" className="size-4" />
-              Lägg till
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

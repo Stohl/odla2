@@ -4,14 +4,16 @@
   "source": "testdata",
   "plants": [
     {
-      "id": "tomat-gardeners-delight",
+      "id": "exempelbutiken-tomat-gardeners-delight",
       "name": "Tomat",
       "variety": "Gardener's Delight",
       "latinName": "Solanum lycopersicum",
       "category": "grönsak",
-      "description": "Klassisk körsbärstomat med söta små frukter i långa klasar. Trivs i växthus eller i en stor kruka på en varm och skyddad plats.",
+      "productType": "frö",
+      "retailer": "Exempelbutiken",
+      "productName": "Tomat 'Gardener's Delight'",
+      "url": "https://example.com/tomat-gardeners-delight",
       "sun": "sol",
-      "difficulty": "medel",
       "calendar": {
         "sowIndoors": [3, 4],
         "plantOut": [5, 6],
@@ -20,22 +22,21 @@
       "spacingCm": 50,
       "rowSpacingCm": 70,
       "heightCm": 180,
+      "sowingDepthCm": 0.5,
       "germinationDays": { "min": 6, "max": 10 },
-      "daysToHarvest": 120,
-      "offers": [
-        { "retailer": "Exempelbutiken", "url": "https://example.com/tomat-gardeners-delight", "priceSek": 29.9, "seedCount": 25, "inStock": true },
-        { "retailer": "Testfröer", "url": "https://example.org/tomat-gardeners-delight", "priceSek": 34, "seedCount": 30, "inStock": true }
-      ]
+      "daysToHarvest": 120
     },
     {
-      "id": "morot-nantes-2",
+      "id": "testfroer-morot-nantes-2-krav",
       "name": "Morot",
       "variety": "Nantes 2",
       "latinName": "Daucus carota",
       "category": "grönsak",
-      "description": "Söt och spröd morot som passar bra i pallkragar. Så glest eller gallra, så blir morötterna större.",
+      "productType": "frö",
+      "retailer": "Testfröer",
+      "productName": "Ekologisk Morot - Nantes 2 KRAV",
+      "url": "https://example.org/morot-nantes-2-krav",
       "sun": "sol",
-      "difficulty": "lätt",
       "calendar": {
         "sowOutdoors": [4, 5, 6],
         "harvest": [7, 8, 9, 10]
@@ -43,21 +44,21 @@
       "spacingCm": 5,
       "rowSpacingCm": 20,
       "heightCm": 30,
+      "sowingDepthCm": 1,
       "germinationDays": { "min": 14, "max": 21 },
-      "daysToHarvest": 80,
-      "offers": [
-        { "retailer": "Exempelbutiken", "url": "https://example.com/morot-nantes-2", "priceSek": 19.9, "seedCount": 1000, "inStock": true }
-      ]
+      "daysToHarvest": 80
     },
     {
-      "id": "sockerart-norli",
+      "id": "testfroer-sockerart-norli",
       "name": "Sockerärt",
       "variety": "Norli",
       "latinName": "Pisum sativum",
       "category": "grönsak",
-      "description": "Tidig sockerärt med platta baljor som äts hela, gärna direkt från plantan. Låga plantor som klarar sig med lite stöd.",
+      "productType": "frö",
+      "retailer": "Testfröer",
+      "productName": "Sockerärt - Norli",
+      "url": "https://example.org/sockerart-norli",
       "sun": "sol",
-      "difficulty": "lätt",
       "calendar": {
         "sowOutdoors": [4, 5],
         "harvest": [6, 7, 8]
@@ -65,21 +66,21 @@
       "spacingCm": 5,
       "rowSpacingCm": 40,
       "heightCm": 50,
+      "sowingDepthCm": 4,
       "germinationDays": { "min": 7, "max": 14 },
-      "daysToHarvest": 60,
-      "offers": [
-        { "retailer": "Testfröer", "url": "https://example.org/sockerart-norli", "priceSek": 27, "seedCount": 100, "inStock": false }
-      ]
+      "daysToHarvest": 60
     },
     {
-      "id": "rosenskara-sensation",
+      "id": "exempelbutiken-rosenskara-sensation-mix",
       "name": "Rosenskära",
       "variety": "Sensation",
       "latinName": "Cosmos bipinnatus",
       "category": "blomma",
-      "description": "Luftiga blommor i vitt, rosa och cerise hela sensommaren. Ju mer man plockar, desto mer blommar den.",
+      "productType": "frö",
+      "retailer": "Exempelbutiken",
+      "productName": "Rosenskära 'Sensation', mix",
+      "url": "https://example.com/rosenskara-sensation-mix",
       "sun": "sol",
-      "difficulty": "lätt",
       "calendar": {
         "sowIndoors": [3, 4],
         "sowOutdoors": [5],
@@ -89,28 +90,43 @@
       "spacingCm": 40,
       "rowSpacingCm": 40,
       "heightCm": 120,
-      "germinationDays": { "min": 7, "max": 14 },
-      "offers": [
-        { "retailer": "Exempelbutiken", "url": "https://example.com/rosenskara-sensation", "priceSek": 24.9, "seedCount": 50, "inStock": true }
-      ]
+      "sowingDepthCm": 0.5,
+      "germinationDays": { "min": 7, "max": 14 }
     },
     {
-      "id": "krasse",
+      "id": "testfroer-krasse",
       "name": "Krasse",
       "latinName": "Lepidium sativum",
       "category": "krydda",
-      "description": "Gror på några dagar på fuktigt hushållspapper i fönstret. Rolig att så tillsammans med barn, året runt.",
-      "difficulty": "lätt",
+      "productType": "frö",
+      "retailer": "Testfröer",
+      "productName": "Krasse",
+      "url": "https://example.org/krasse",
       "calendar": {
         "sowIndoors": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         "harvest": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
       },
       "heightCm": 10,
       "germinationDays": { "min": 2, "max": 4 },
-      "daysToHarvest": 10,
-      "offers": [
-        { "retailer": "Testfröer", "url": "https://example.org/krasse", "priceSek": 15, "seedCount": 2000, "inStock": true }
-      ]
+      "daysToHarvest": 10
+    },
+    {
+      "id": "exempelbutiken-sattlok-sturon",
+      "name": "Sättlök",
+      "variety": "Sturon",
+      "latinName": "Allium cepa",
+      "category": "grönsak",
+      "productType": "lök-knöl",
+      "retailer": "Exempelbutiken",
+      "productName": "Sättlök 'Sturon', 250 g",
+      "url": "https://example.com/sattlok-sturon",
+      "sun": "sol",
+      "calendar": {
+        "plantOut": [4, 5],
+        "harvest": [7, 8, 9]
+      },
+      "spacingCm": 10,
+      "rowSpacingCm": 25
     }
   ]
 }
