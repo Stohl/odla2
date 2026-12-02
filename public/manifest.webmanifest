@@ -1,0 +1,13 @@
+{
+  "name": "Knopp – familjens odlingskalender",
+  "short_name": "Knopp",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e7efdb",
+  "theme_color": "#e7efdb",
+  "icons": [
+    { "src": "knopp.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

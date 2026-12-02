@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.local
+.vite
+coverage
+# macOS Finder-kopior som "fil 2.js"
+* 2.*
+* 2/
