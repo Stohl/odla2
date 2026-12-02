@@ -119,13 +119,15 @@ export function groupTasks(tasks: Task[]) {
 /**
  * Nästa månad efter `from` där något händer, men bara sådant som inte
  * redan pågår i `from` (annars blir "härnäst" en upprepning av "nu").
+ * Sådant som redan är gjort följer med, så att en rad inte försvinner
+ * när man bockar av att man sådde lite tidigare än det står.
  */
 export function nextNewTasks(plants: Plant[], from: Month, started: Set<string>): { month: Month; tasks: Task[] } | null {
   const current = new Set(tasksForMonth(plants, from, started).map((t) => `${t.activity}:${t.plant.id}`))
   let m = from
   for (let i = 0; i < 11; i++) {
     m = nextMonth(m)
-    const fresh = tasksForMonth(plants, m, started).filter((t) => !t.done && !current.has(`${t.activity}:${t.plant.id}`))
+    const fresh = tasksForMonth(plants, m, started).filter((t) => !current.has(`${t.activity}:${t.plant.id}`))
     if (fresh.length > 0) return { month: m, tasks: fresh }
   }
   return null

@@ -54,16 +54,22 @@ export function NowView() {
       {next && (
         <section className="mt-8">
           <h2 className="font-display text-2xl font-semibold">Härnäst i {monthName(next.month)}</h2>
-          <ul className="mt-2 space-y-1">
+          {next.tasks.some((t) => t.isStart) && (
+            <p className="text-muted">Det går bra att börja tidigare om ni vill. Bocka av när ni har gjort det.</p>
+          )}
+          <div className="mt-3 overflow-hidden rounded-3xl ring-1 ring-line">
             {groupTasks(next.tasks).map((g) => (
-              <li key={g.activity.key} className="flex gap-2">
-                <span className="mt-2 h-2 w-4 shrink-0 rounded-full" style={{ background: g.activity.color }} />
-                <span>
-                  <span className="font-bold">{g.activity.label}:</span> {g.tasks.map((t) => t.plant.name).join(', ')}
-                </span>
-              </li>
+              <TaskGroup
+                key={g.activity.key}
+                label={g.activity.label}
+                color={g.activity.color}
+                tasks={g.tasks}
+                sown={sown}
+                season={plan.year}
+                hideLastChance
+              />
             ))}
-          </ul>
+          </div>
         </section>
       )}
 
@@ -78,12 +84,15 @@ function TaskGroup({
   tasks,
   sown,
   season,
+  hideLastChance = false,
 }: {
   label: string
   color: string
   tasks: Task[]
   sown: Map<string, Sowing[]>
   season: number
+  /** "Sista månaden" gäller bara nu, inte under härnäst. */
+  hideLastChance?: boolean
 }) {
   const openPlant = useUi((s) => s.openPlant)
   // Det som redan är gjort hamnar sist.
@@ -104,7 +113,7 @@ function TaskGroup({
             >
               <PlantIcon plant={t.plant} size="sm" />
               <span className={`min-w-0 flex-1 truncate ${t.done ? 'text-muted' : ''}`}>{plantTitle(t.plant)}</span>
-              {t.lastChance && !t.done && <Badge tone="sun">Sista månaden</Badge>}
+              {t.lastChance && !t.done && !hideLastChance && <Badge tone="sun">Sista månaden</Badge>}
             </button>
             {t.isStart && <SowToggle plant={t.plant} sowings={sown.get(t.plant.id) ?? []} season={season} />}
           </li>

@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { MonthStrip } from '../components/MonthStrip'
-import { startWord } from '../components/SowToggle'
+import { SowToggle, startWord } from '../components/SowToggle'
 import { Button, PlantIcon, inputClass } from '../components/ui'
 import { useAllPlants, useGardenPlants, useSeasonSowings } from '../lib/catalog'
 import { PRODUCT_TYPE_LABEL, matchesSearch, plantTitle } from '../lib/plants'
@@ -78,8 +78,10 @@ export function PlantsView() {
             </p>
           ) : (
             <>
-              <p className="mt-1 text-muted">Det ni har hemma. Förrådet följer med från år till år.</p>
-              <PlantList plants={gardenPlants} {...listProps} />
+              <p className="mt-1 text-muted">
+                Det ni har hemma, och det följer med från år till år. Bocka av det ni sår eller planterar, när som helst.
+              </p>
+              <PlantList plants={gardenPlants} {...listProps} sowButton />
             </>
           )}
         </section>
@@ -92,6 +94,8 @@ interface ListProps {
   inPantry: Set<string>
   sown: Map<string, Sowing[]>
   season: number
+  /** I förrådet: knappen bockar av sådd. I sökresultat: knappen lägger i förrådet. */
+  sowButton?: boolean
 }
 
 function PlantList({ plants, ...props }: ListProps & { plants: Plant[] }) {
@@ -104,7 +108,7 @@ function PlantList({ plants, ...props }: ListProps & { plants: Plant[] }) {
   )
 }
 
-function PlantRow({ plant, inPantry, sown, season }: ListProps & { plant: Plant }) {
+function PlantRow({ plant, inPantry, sown, season, sowButton }: ListProps & { plant: Plant }) {
   const togglePantry = useStore((s) => s.togglePantry)
   const openPlant = useUi((s) => s.openPlant)
   const added = inPantry.has(plant.id)
@@ -121,7 +125,7 @@ function PlantRow({ plant, inPantry, sown, season }: ListProps & { plant: Plant 
             {plant.variety && <span>'{plant.variety}'</span>}
           </span>
           {(source || type) && <span className="block text-sm text-muted">{[source, type].filter(Boolean).join(', ')}</span>}
-          {sowings && (
+          {sowings && !sowButton && (
             <span className="flex items-center gap-1 text-sm font-bold text-leaf">
               <Icon name="check" className="size-4" />
               {startWord(plant)} {formatDate(sowings[sowings.length - 1].date, season)}
@@ -132,18 +136,22 @@ function PlantRow({ plant, inPantry, sown, season }: ListProps & { plant: Plant 
           </span>
         </span>
       </button>
-      <button
-        type="button"
-        onClick={() => togglePantry(plant.id)}
-        aria-pressed={added}
-        aria-label={added ? `Ta bort ${plantTitle(plant)} ur förrådet` : `Lägg ${plantTitle(plant)} i förrådet`}
-        className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition ${
-          added ? 'bg-leaf text-leaf-ink' : 'bg-sunken text-ink ring-1 ring-line hover:bg-leaf-soft'
-        }`}
-      >
-        <Icon name={added ? 'check' : 'plus'} className="size-4" />
-        {added ? 'I förrådet' : 'Lägg till'}
-      </button>
+      {sowButton ? (
+        <SowToggle plant={plant} sowings={sowings ?? []} season={season} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => togglePantry(plant.id)}
+          aria-pressed={added}
+          aria-label={added ? `Ta bort ${plantTitle(plant)} ur förrådet` : `Lägg ${plantTitle(plant)} i förrådet`}
+          className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold transition ${
+            added ? 'bg-leaf text-leaf-ink' : 'bg-sunken text-ink ring-1 ring-line hover:bg-leaf-soft'
+          }`}
+        >
+          <Icon name={added ? 'check' : 'plus'} className="size-4" />
+          {added ? 'I förrådet' : 'Lägg till'}
+        </button>
+      )}
     </li>
   )
 }

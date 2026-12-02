@@ -70,6 +70,13 @@ describe('kalender', () => {
     expect(after?.tasks.map((t) => t.activity)).toEqual(['plantOut'])
   })
 
+  it('visar det man har sått tidigt kvar under härnäst, avbockat', () => {
+    const MOROT = 'testfroer-morot-nantes-2-krav'
+    const next = nextNewTasks([byId(MOROT)], 3, new Set([MOROT]))
+    expect(next?.month).toBe(4)
+    expect(next?.tasks[0]).toMatchObject({ activity: 'sowOutdoors', done: true })
+  })
+
   it('beskriver månader i klartext', () => {
     expect(describeMonths([3, 4, 7])).toBe('mars–april, juli')
     expect(describeMonths([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toBe('hela året')
