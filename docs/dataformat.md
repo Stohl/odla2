@@ -8,7 +8,10 @@ och ingenting slås ihop.
 
 ## Vad som ska med
 
-- **Butiker:** Impecta, Fröbanken, Nelson Garden, Klostra, Wexthuset, Weibulls och Ecogrow.
+- **Butiker:** Impecta, Nelson Garden, Klostra, Weibulls och Ecogrow.
+  - Fröbanken är inte med. Deras produktsidor byggs med JavaScript från ett API som `robots.txt` stänger för
+    robotar.
+  - Wexthuset finns inte längre som egen butik, adressen leder till Impecta.
 - **Produkter:** allt som går att så eller plantera, alltså fröer, sättlök, sättpotatis, knölar, lökar och plantor.
 - **Inte med:** verktyg, jord, krukor, gödsel, presentkort, böcker och liknande. Inte heller priser eller
   beskrivningar. Bilder länkas, de kopieras inte.
@@ -18,6 +21,9 @@ och ingenting slås ihop.
 1. **Scrapern** hämtar varje produktsida och sparar det som står där, som text, i en rå fil per butik. Den ska inte
    försöka tolka något.
 2. **Städsteget** gör om de råa filerna till `public/data/plants.json` enligt reglerna längre ner.
+
+Scrapern ligger inte i det här repot. Den körs lokalt på familjens dator (`python3 knopp.py scrapa alla` och
+`python3 knopp.py stada`), och `ut/plants.json` kopieras hit.
 
 Då kan tolkningen förbättras utan att alla sajter behöver scrapas om.
 
@@ -113,6 +119,24 @@ skörd därför `bloom`.
 
 **Läge:** `sol` blir `sol`, varianter av "sol till halvskugga" blir `sol-halvskugga`, `halvskugga` blir
 `halvskugga` och `skugga` blir `skugga`.
+
+## Tolkningar i städsteget
+
+Utöver reglerna ovan:
+
+- **Inne eller ute läses mening för mening.** I meningar om utplantering räknas "friland" och "ute" inte som sådd
+  ute. "Utplanteras på varmt frilandsläge" betyder alltså inte att man sår ute.
+- **Både inne och ute utan uppdelade månader** blir `sow`. Anger texten månader för det ena, till exempel
+  "förkultiveras inomhus feb–mars, kan även sås direkt", och såtiden är feb–juni, blir månaderna efter (april–juni)
+  `sowOutdoors`.
+- **Lök, knöl och planta utan sättmånader i faktarutan** får `plantOut` från meningar som "Plantera knölarna i maj".
+- **Kategori när menyvägen inte säger något**, till exempel "Frönyheter": samma artnamn eller släkte (första ordet i
+  det latinska namnet) från andra produkter, i alla butiker.
+- **Bär och frukt:** jordgubbar, smultron och meloner blir `bär-frukt` även när butiken har dem under grönsaker.
+- **Namn utan citattecken**, som Klostras "Aubergine Black Beauty KRAV, fröer", delas där en känd art slutar.
+  Klostras tillägg efter kommatecken och kampanjtexter ("- NYHET 2026") tas bort först.
+- **Ecogrow** säljer bara fröer, så deras "Planteringsmånad" räknas som såtid.
+- **Paket med flera sorter** (gåvoboxar, fröpaket) är inga växter och tas inte med.
 
 ## Erfarenheter från den gamla datan
 

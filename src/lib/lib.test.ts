@@ -6,7 +6,8 @@ import { estimateCount, findFreeSpot, fitInGarden } from './garden'
 import { matchesSearch, normalizePlant, parseCatalog, plantEmoji, safeUrl, slugify } from './plants'
 import { defaultYear, makeBackup, newPlan, nextPlanName, parseBackup, planLabel, sanitizeUserData } from './userData'
 
-const catalog = parseCatalog(JSON.parse(readFileSync('public/data/plants.json', 'utf8')))
+// Liten testkatalog med påhittade butiker, så att testerna inte beror på vad scrapern hittar.
+const catalog = parseCatalog(JSON.parse(readFileSync('src/lib/testdata/plants.json', 'utf8')))
 const byId = (id: string) => catalog.plants.find((p) => p.id === id)!
 
 describe('testdatan', () => {
@@ -14,6 +15,43 @@ describe('testdatan', () => {
     expect(catalog.plants).toHaveLength(6)
     for (const p of catalog.plants) expect(p.retailer && p.url).toBeTruthy()
     for (const p of catalog.plants) expect(Object.keys(p.calendar).length).toBeGreaterThan(0)
+  })
+})
+
+describe('växtkatalogen från scrapern', () => {
+  const raw = JSON.parse(readFileSync('public/data/plants.json', 'utf8'))
+  const riktig = parseCatalog(raw)
+
+  it('alla växter klarar valideringen och har unika id', () => {
+    expect(riktig.plants.length).toBe(raw.plants.length)
+    expect(riktig.plants.length).toBeGreaterThan(1000)
+  })
+
+  it('har butik, länk och bara kända fält', () => {
+    const kanda = new Set([
+      'id',
+      'name',
+      'variety',
+      'latinName',
+      'category',
+      'productType',
+      'retailer',
+      'productName',
+      'url',
+      'imageUrl',
+      'sun',
+      'calendar',
+      'spacingCm',
+      'rowSpacingCm',
+      'heightCm',
+      'sowingDepthCm',
+      'germinationDays',
+      'daysToHarvest',
+    ])
+    for (const p of raw.plants) {
+      for (const k of Object.keys(p)) expect(kanda.has(k), `${p.id}: ${k}`).toBe(true)
+    }
+    for (const p of riktig.plants) expect(p.retailer && p.url && p.productType, p.id).toBeTruthy()
   })
 })
 
